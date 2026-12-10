@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Production dependencies only, with an authoritative classmap autoloader
-FROM composer:2.10.3 AS vendor
+FROM composer:2.11.3 AS vendor
 
 WORKDIR /applink
 COPY composer.json composer.lock ./
@@ -11,7 +11,7 @@ COPY src ./src
 RUN composer dump-autoload --no-dev --classmap-authoritative --ignore-platform-reqs
 
 
-FROM dunglas/frankenphp:1.13.4-php8.5.12-alpine
+FROM dunglas/frankenphp:1.13.5-php8.5.12-alpine
 
 LABEL org.opencontainers.image.title="applink" \
       org.opencontainers.image.description="One shareable link to all your app market listings" \
