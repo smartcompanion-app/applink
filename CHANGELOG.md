@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/smartcompanion-app/applink/compare/v0.2.2...v0.2.3) (2026-12-10)
+
+
+### Dependencies
+
+* bump the composer-dependencies group with 3 updates ([#17](https://github.com/smartcompanion-app/applink/issues/17)) ([8d5cb71](https://github.com/smartcompanion-app/applink/commit/8d5cb716f9bbbef52ce947178a24cbd159c09352))
+* bump the docker-images group with 2 updates ([#16](https://github.com/smartcompanion-app/applink/issues/16)) ([57f9177](https://github.com/smartcompanion-app/applink/commit/57f9177851b7867dfe7cad32e1609928dad4a161))
+
 ## [0.2.2](https://github.com/smartcompanion-app/applink/compare/v0.2.1...v0.2.2) (2026-11-01)
 
 
