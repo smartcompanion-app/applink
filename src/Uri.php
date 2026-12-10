@@ -73,7 +73,8 @@ class Uri
             return null;
         }
 
-        $https = ($server['HTTPS'] ?? '') !== '' && ($server['HTTPS'] ?? '') !== 'off';
+        $httpsVariable = $server['HTTPS'] ?? '';
+        $https = $httpsVariable !== '' && $httpsVariable !== 'off';
         $forwardedProto = $server['HTTP_X_FORWARDED_PROTO'] ?? null;
         if (is_string($forwardedProto) && $forwardedProto !== '') {
             $https = strtolower(trim(explode(',', $forwardedProto)[0])) === 'https';
