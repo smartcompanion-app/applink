@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/smartcompanion-app/applink/compare/v0.2.3...v0.2.4) (2026-12-17)
+
+
+### Bug Fixes
+
+* **docker:** update to PHP 8.6.1 and FrankenPHP 1.14.2 security releases ([#21](https://github.com/smartcompanion-app/applink/issues/21)) ([c7805c2](https://github.com/smartcompanion-app/applink/commit/c7805c22e4de80f63e135ac98b606c91b08ed355))
+
 ## [0.2.3](https://github.com/smartcompanion-app/applink/compare/v0.2.2...v0.2.3) (2026-12-10)
 
 
