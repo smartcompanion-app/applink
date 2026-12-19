@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/smartcompanion-app/applink/compare/v0.2.4...v0.3.0) (2026-12-19)
+
+
+### Features
+
+* add windows, mac and fallback links ([#23](https://github.com/smartcompanion-app/applink/issues/23)) ([669ff7e](https://github.com/smartcompanion-app/applink/commit/669ff7e8ce6924c78593b2f27bc6b7e2ce8803ac))
+
 ## [0.2.4](https://github.com/smartcompanion-app/applink/compare/v0.2.3...v0.2.4) (2026-12-17)
 
 
