@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SmartCompanion;
 
 /**
- * Maps a request to a response: redirect to the app market, fallback page, health check or error page.
+ * Maps a request to a response: redirect to the app market, landing page, health check or error page.
  */
 class Application
 {
@@ -25,6 +25,7 @@ class Application
     {
         $requestUri = $server['REQUEST_URI'] ?? '/';
         $userAgent = $server['HTTP_USER_AGENT'] ?? '';
+        $userAgent = is_string($userAgent) ? $userAgent : '';
         $uri = new Uri(is_string($requestUri) ? $requestUri : '/');
 
         if ($uri->getPath() === self::HEALTH_CHECK_PATH) {
@@ -45,15 +46,17 @@ class Application
             // The same URL answers differently per device, so it must not be cached across user agents.
             $headers = ['Vary' => 'User-Agent', 'Cache-Control' => 'no-store'];
 
-            $link = $this->appLink->resolveLink($app->links, is_string($userAgent) ? $userAgent : '');
+            $link = $this->appLink->resolveLink($app->links, $userAgent);
             if ($link !== null) {
                 return new Response(302, ['Location' => $link] + $headers);
             }
 
-            $nonce = base64_encode(random_bytes(16));
+            $macLinks = $this->appLink->resolveMacLinks($app->links, $userAgent);
+            $nonce = $macLinks !== null ? base64_encode(random_bytes(16)) : null;
             return $this->htmlResponse(200, $this->view->render('template', [
                 'app' => $app,
                 'baseUrl' => $app->baseUrl ?? Uri::baseUrlFromServer($server),
+                'macLinks' => $macLinks,
                 'nonce' => $nonce,
             ]), $nonce, $headers);
         } catch (\Throwable $e) {

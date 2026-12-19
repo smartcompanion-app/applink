@@ -1,6 +1,6 @@
 # applink
 
-> One shareable link to all your app market listings: it opens the App Store on iPhones and iPads, Google Play on Android, and a landing page everywhere else.
+> One shareable link to all your app market listings: it opens the App Store on iPhones and iPads, Google Play on Android, optionally your Windows and Mac downloads, and a landing page everywhere else.
 
 [![CI](https://github.com/smartcompanion-app/applink/actions/workflows/ci.yml/badge.svg)](https://github.com/smartcompanion-app/applink/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/smartcompanion-app/applink?sort=semver)](https://github.com/smartcompanion-app/applink/releases)
@@ -10,13 +10,14 @@
 [![license](https://img.shields.io/github/license/smartcompanion-app/applink.svg)](LICENSE)
 
 <p align="center">
-  <img src="docs/applink-hero.jpg" alt="applink: connect your apps, everywhere" width="100%">
+  <img src="docs/applink-hero.jpg" alt="applink: a single link that opens the App Store, Google Play, Microsoft Store or Mac App Store, depending on the device" width="100%">
 </p>
 
 ## ✨ Features
 
  - 📱 **Automatic device detection**: sends users straight to the right store (Google Play or Apple App Store) based on their device, including iPads that identify as a Mac
- - 🖥️ **Landing page fallback**: desktop browsers and other devices get a clean page with your app icon, title, description and store badges
+ - 🖥️ **Desktop links**: optionally send Windows and Mac users to their own download, and everyone else to your website
+ - 🪧 **Landing page**: devices without a link get a clean page with your app icon, title, description and badges for the App Store, Google Play, Microsoft Store and Mac App Store
  - 💬 **Rich link previews**: Open Graph and Twitter Card tags give your link a proper preview in messengers and social media
  - 🗂️ **Many apps, one service**: one YAML file per app, no database, no admin UI
  - 🐳 **Easy deployment**: a single Docker image for `amd64` and `arm64` that runs as non-root and has a health check
@@ -50,9 +51,9 @@ Open [http://localhost:9080/atlas-trails](http://localhost:9080/atlas-trails). A
   <img src="docs/fallback-page-light.jpg" alt="applink landing page of the example app Atlas Trails" width="600">
 </picture>
 
-The image is published to the GitHub Container Registry as [`ghcr.io/smartcompanion-app/applink`](https://github.com/smartcompanion-app/applink/pkgs/container/applink). Tags follow the release version: `0.2.0` (exact), `0.2` (latest patch) and `latest`.
+The screenshot shows the app with links for all four platforms. The example configuration has no Windows and Mac links, since they would redirect your desktop browser instead of showing the page.
 
-> **Moving from Docker Hub?** The image `stefanhuber332/applink` is no longer updated. Replace it with `ghcr.io/smartcompanion-app/applink`; the volume path, port and configuration format are unchanged.
+The image is published to the GitHub Container Registry as [`ghcr.io/smartcompanion-app/applink`](https://github.com/smartcompanion-app/applink/pkgs/container/applink). Tags follow the release version: `0.2.0` (exact), `0.2` (latest patch) and `latest`.
 
 ### Verify the image
 
@@ -111,15 +112,18 @@ page:
 
 | Option | Required | Description |
 | --- | --- | --- |
-| `links.ios` | one of both | App Store link. iPhones, iPads and iPods are redirected here. |
-| `links.android` | one of both | Google Play link. Android devices are redirected here. |
+| `links.ios` | at least one platform | App Store link. iPhones, iPads and iPods are redirected here. |
+| `links.android` | at least one platform | Google Play link. Android devices are redirected here. |
+| `links.windows` | at least one platform | Microsoft Store link or download page. Windows PCs are redirected here. |
+| `links.mac` | at least one platform | Mac App Store link or download page. Macs are redirected here. |
+| `links.fallback` | no | Website for all devices without a link of their own, including phones. Without it, they see the landing page. |
 | `page.title` | yes | App name, shown on the landing page and in link previews. |
 | `page.description` | no | Short description for the landing page, search engines and link previews. |
 | `page.app-icon` | no | Filename of the icon in `icons/`, used on the landing page, as favicon and as preview image. |
 | `page.background-color` | no | Any CSS `background` value: a color, gradient or image, e.g. `url(https://example.com/bg.jpg) center / cover`. Images must be served over `https` (or from `icons/`). |
 | `page.base-url` | no | Public URL of the service, e.g. `https://applink.example.com`. Link previews need absolute URLs, so set it if requests do not reach applink with the public host name. Without it, the URL is derived from the request (`Host` and `X-Forwarded-Proto`). |
 
-Links have to be absolute `https`, `http`, `itms-apps` or `market` URLs. An invalid configuration is reported in the container log, and the link responds with an error page instead of a broken one.
+Links have to be absolute `https` or `http` URLs; `links.ios` and `links.android` may also use `itms-apps` or `market`. An invalid configuration is reported in the container log, and the link responds with an error page instead of a broken one.
 
 ### Environment variables
 
@@ -133,8 +137,10 @@ Links have to be absolute `https`, `http`, `itms-apps` or `market` URLs. An inva
 | --- | --- |
 | iPhone, iPad (iOS ≤ 12) or iPod with an `ios` link | `302` redirect to the App Store |
 | Android device with an `android` link | `302` redirect to Google Play |
-| iPad on iPadOS 13+ | Landing page, which forwards to the App Store with JavaScript, since these iPads identify as a Mac and can only be detected by their touch screen |
-| Anything else, or no link for the platform | `200` landing page with store badges |
+| Windows PC with a `windows` link | `302` redirect to that link |
+| Mac, or iPad on iPadOS 13+ | Landing page, which forwards Macs to the `mac` link and iPads to the App Store with JavaScript, since these iPads identify as a Mac and can only be detected by their touch screen. `302` redirect if both have the same destination |
+| Anything else, or no link for the platform | `302` redirect to the `fallback` link, or `200` landing page with store badges if there is none |
+| Link preview or search engine crawler | `200` landing page instead of a `windows`, `mac` or `fallback` redirect, so that link previews keep working |
 | Unknown app | `404` error page |
 | Invalid configuration | `500` error page, details in the container log |
 | `/healthz` | `200 ok`, used by the Docker health check |

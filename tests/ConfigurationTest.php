@@ -92,13 +92,70 @@ class ConfigurationTest extends TestCase
         $this->configuration->readAppConfiguration($appIdentifier);
     }
 
-    public function testRequiresAtLeastOneLink(): void
+    public function testDesktopAndFallbackLinks(): void
+    {
+        $this->assertSame([
+            'ios' => 'https://apps.apple.com/app/id1',
+            'windows' => 'https://example.com/windows',
+            'mac' => 'https://example.com/mac?a=1&b=2',
+            'fallback' => 'https://example.com',
+        ], $this->configuration->readAppConfiguration('desktop')->links);
+    }
+
+    /**
+     * @return array<string, array{string, string, bool, bool}>
+     */
+    public static function storeLinkProvider(): array
+    {
+        return [
+            'stores' => ['https://apps.microsoft.com/detail/9X', 'https://apps.apple.com/app/id1', true, true],
+            'legacy store urls' => [
+                'https://www.microsoft.com/en-us/p/app/9X',
+                'https://itunes.apple.com/app/id1',
+                true,
+                true,
+            ],
+            'download pages' => ['https://example.com/windows', 'https://example.com/mac', false, false],
+            'other pages of the vendors' => ['https://www.microsoft.com/edge', 'https://www.apple.com/', false, false],
+            'lookalike hosts' => [
+                'https://apps.microsoft.com.example.com/',
+                'https://apps.apple.com.example.com/',
+                false,
+                false,
+            ],
+        ];
+    }
+
+    #[DataProvider('storeLinkProvider')]
+    public function testDetectsStoreLinks(string $windows, string $mac, bool $isMicrosoftStore, bool $isMacStore): void
+    {
+        $configuration = AppConfiguration::fromArray('app', [
+            'links' => ['windows' => $windows, 'mac' => $mac],
+            'page' => ['title' => 'x'],
+        ]);
+
+        $this->assertSame($isMicrosoftStore, $configuration->hasMicrosoftStoreLink());
+        $this->assertSame($isMacStore, $configuration->hasMacAppStoreLink());
+    }
+
+    public function testFallbackLinkMustBeWebUrl(): void
+    {
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionMessage('Link "links.fallback" of app "app" must be an absolute URL');
+
+        AppConfiguration::fromArray('app', [
+            'links' => ['ios' => 'https://example.com', 'fallback' => 'market://details?id=a'],
+            'page' => ['title' => 'x'],
+        ]);
+    }
+
+    public function testRequiresAtLeastOnePlatformLink(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('requires at least one of');
 
         AppConfiguration::fromArray('app', [
-            'links' => ['windows' => 'https://example.com'],
+            'links' => ['fallback' => 'https://example.com'],
             'page' => ['title' => 'x'],
         ]);
     }

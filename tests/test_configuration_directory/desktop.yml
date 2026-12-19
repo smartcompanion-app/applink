@@ -1,0 +1,7 @@
+links:
+  ios: https://apps.apple.com/app/id1
+  windows: https://example.com/windows
+  mac: https://example.com/mac?a=1&b=2
+  fallback: https://example.com
+page:
+  title: Desktop App

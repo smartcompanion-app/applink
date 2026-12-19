@@ -20,18 +20,18 @@ This guide covers developing, testing and releasing applink.
     composer serve
     ```
 
-`composer serve` runs PHP's built-in web server with `bin/dev-router.php`. The router works the same way as the `Caddyfile` in the Docker image: static files come from `public/`, `/icons/*` comes from the storage directory, and everything else goes to `public/index.php`. To see a redirect instead of the fallback page, open the link with a phone or switch your browser's dev tools to a mobile device.
+`composer serve` runs PHP's built-in web server with `bin/dev-router.php`. The router works the same way as the `Caddyfile` in the Docker image: static files come from `public/`, `/icons/*` comes from the storage directory, and everything else goes to `public/index.php`. To see a redirect instead of the landing page, open the link with a phone or switch your browser's dev tools to a mobile device.
 
 ### Project layout
 
 | Path | |
 | --- | --- |
 | `public/index.php` | Entry point. Hands the request to `Application` and sends the response. |
-| `src/Application.php` | Maps a request to a response: redirect, fallback page, health check or error page. |
+| `src/Application.php` | Maps a request to a response: redirect, landing page, health check or error page. |
 | `src/AppLink.php` | Detects the mobile OS from the user agent and picks the matching store link. |
 | `src/Configuration.php`, `src/AppConfiguration.php` | Reads and validates `storage/configuration/<app>.yml`. |
 | `src/Uri.php` | Extracts the app identifier from `/<app>` or `/?app=<app>`. |
-| `src/*.html.php` | Templates for the fallback page and the error page, rendered by `src/View.php`. |
+| `src/*.html.php` | Templates for the landing page and the error page, rendered by `src/View.php`. |
 | `docker/` | `Caddyfile` and `php.ini` of the FrankenPHP based image. |
 | `docs/example_storage/` | Example configuration, used by the README, `composer serve` and the smoke test. |
 

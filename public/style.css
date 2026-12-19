@@ -85,9 +85,18 @@ a.badge:focus-visible {
     outline-offset: 3px;
 }
 
+/* The official badges have different proportions, so they are aligned by width */
 a.badge > img {
     display: block;
-    height: 56px;
+    width: 200px;
+    height: auto;
+}
+
+/* The Microsoft badge comes without the grey border of the other badges */
+a.badge > .bordered {
+    border-radius: 6px;
+    outline: 1.25px solid #a6a6a6;
+    outline-offset: -1.25px;
 }
 
 @media (prefers-reduced-motion: reduce) {
