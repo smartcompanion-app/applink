@@ -43,7 +43,7 @@ class ApplicationTest extends TestCase
         $this->assertSame('https://play.google.com/store/apps/details?id=com.myapp', $response->headers['Location']);
     }
 
-    public function testShowsFallbackPageOnDesktop(): void
+    public function testShowsLandingPageOnDesktop(): void
     {
         $response = $this->application->handle([
             'REQUEST_URI' => '/myapp',
@@ -60,21 +60,56 @@ class ApplicationTest extends TestCase
         $this->assertStringContainsString('style="background: #f0f0f0"', $response->body);
     }
 
-    public function testFallbackPageScriptMatchesContentSecurityPolicy(): void
+    public function testLandingPageScriptMatchesContentSecurityPolicy(): void
     {
-        $response = $this->application->handle(['REQUEST_URI' => '/myapp']);
+        $response = $this->application->handle([
+            'REQUEST_URI' => '/desktop',
+            'HTTP_USER_AGENT' => AppLinkTest::UA_MAC,
+        ]);
 
         $csp = $response->headers['Content-Security-Policy'];
 
         if (preg_match("/script-src 'nonce-([^']+)'/", $csp, $match) !== 1) {
             $this->fail("Content-Security-Policy has no script nonce: $csp");
         }
-        $this->assertStringContainsString('<script nonce="' . $match[1] . '">', $response->body);
+        $this->assertStringContainsString('nonce="' . $match[1] . '"', $response->body);
+        $this->assertStringContainsString('data-mac-link="https://example.com/mac?a=1&amp;b=2"', $response->body);
+        $this->assertStringContainsString('data-ipad-link="https://apps.apple.com/app/id1"', $response->body);
         $this->assertStringContainsString("img-src 'self' https: data:", $csp);
         $this->assertSame('nosniff', $response->headers['X-Content-Type-Options']);
     }
 
-    public function testShowsFallbackPageWithoutUserAgent(): void
+    public function testRedirectsToDesktopAndFallbackLinks(): void
+    {
+        $locations = [
+            AppLinkTest::UA_WINDOWS => 'https://example.com/windows',
+            AppLinkTest::UA_LINUX => 'https://example.com',
+            AppLinkTest::UA_ANDROID_PHONE => 'https://example.com',
+        ];
+        foreach ($locations as $userAgent => $location) {
+            $response = $this->application->handle(['REQUEST_URI' => '/desktop', 'HTTP_USER_AGENT' => $userAgent]);
+
+            $this->assertSame(302, $response->status);
+            $this->assertSame($location, $response->headers['Location']);
+            $this->assertSame('User-Agent', $response->headers['Vary']);
+        }
+    }
+
+    public function testShowsLandingPageWithoutScriptToCrawlers(): void
+    {
+        foreach ([AppLinkTest::UA_SKYPE_PREVIEW, AppLinkTest::UA_IMESSAGE_PREVIEW] as $userAgent) {
+            $response = $this->application->handle(['REQUEST_URI' => '/desktop', 'HTTP_USER_AGENT' => $userAgent]);
+
+            $this->assertSame(200, $response->status);
+            $this->assertStringContainsString('og:title', $response->body);
+            $this->assertStringContainsString('windows-badge.svg', $response->body);
+            $this->assertStringContainsString('mac-badge.svg', $response->body);
+            $this->assertStringNotContainsString('<script', $response->body);
+            $this->assertStringContainsString("script-src 'none'", $response->headers['Content-Security-Policy']);
+        }
+    }
+
+    public function testShowsLandingPageWithoutUserAgent(): void
     {
         $response = $this->application->handle(['REQUEST_URI' => '/myapp']);
 
@@ -82,7 +117,7 @@ class ApplicationTest extends TestCase
         $this->assertStringNotContainsString('og:url', $response->body);
     }
 
-    public function testShowsFallbackPageForMissingPlatformLink(): void
+    public function testShowsLandingPageForMissingPlatformLink(): void
     {
         $response = $this->application->handle([
             'REQUEST_URI' => '/minimal',
@@ -96,7 +131,7 @@ class ApplicationTest extends TestCase
         $this->assertStringNotContainsString('app-icon', $response->body);
     }
 
-    public function testFallbackPageEscapesConfiguration(): void
+    public function testLandingPageEscapesConfiguration(): void
     {
         $response = $this->application->handle(['REQUEST_URI' => '/escaping', 'HTTP_HOST' => 'ignored.example.com']);
 

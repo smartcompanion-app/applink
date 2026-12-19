@@ -1,11 +1,12 @@
 <?php
 
 /**
- * Fallback page, shown when the device could not be matched to an app market.
+ * Landing page, shown when there is no link to redirect the device to.
  *
  * @var \SmartCompanion\AppConfiguration $app
  * @var string|null $baseUrl
- * @var string $nonce
+ * @var array{mac: string|null, ipad: string|null}|null $macLinks
+ * @var string|null $nonce
  * @var \Closure(string|null): string $e
  */
 
@@ -57,14 +58,43 @@ $bodyStyle = $app->backgroundColor !== null ? ' style="background: ' . $e($app->
                 <img src="./assets/google-play-badge.svg" alt="Get it on Google Play">
             </a>
             <?php endif; ?>
+            <?php if (isset($app->links['windows'])) : ?>
+            <a class="badge" id="windows-link" href="<?= $e($app->links['windows']) ?>">
+                <?php if ($app->hasMicrosoftStoreLink()) : ?>
+                <img
+                    class="bordered"
+                    src="./assets/microsoft-store-badge.svg"
+                    alt="Download from the Microsoft Store"
+                >
+                <?php else : ?>
+                <img src="./assets/windows-badge.svg" alt="Download for Windows">
+                <?php endif; ?>
+            </a>
+            <?php endif; ?>
+            <?php if (isset($app->links['mac'])) : ?>
+            <a class="badge" id="mac-link" href="<?= $e($app->links['mac']) ?>">
+                <?php if ($app->hasMacAppStoreLink()) : ?>
+                <img src="./assets/mac-app-store-badge.svg" alt="Download on the Mac App Store">
+                <?php else : ?>
+                <img src="./assets/mac-badge.svg" alt="Download for Mac">
+                <?php endif; ?>
+            </a>
+            <?php endif; ?>
         </nav>
     </main>
-    <script nonce="<?= $e($nonce) ?>">
+    <?php if ($macLinks !== null) : ?>
+    <script
+        nonce="<?= $e($nonce) ?>"
+        data-mac-link="<?= $e($macLinks['mac']) ?>"
+        data-ipad-link="<?= $e($macLinks['ipad']) ?>"
+    >
         // iPadOS 13+ identifies as a Mac in the user agent, only touch support gives it away
-        var iosLink = document.getElementById('ios-link');
-        if (iosLink && /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) {
-            window.location.replace(iosLink.href);
+        var links = document.currentScript.dataset;
+        var link = navigator.maxTouchPoints > 1 ? links.ipadLink : links.macLink;
+        if (link) {
+            window.location.replace(link);
         }
     </script>
+    <?php endif; ?>
 </body>
 </html>

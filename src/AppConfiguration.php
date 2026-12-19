@@ -9,11 +9,25 @@ namespace SmartCompanion;
  */
 final readonly class AppConfiguration
 {
-    public const PLATFORMS = ['ios', 'android'];
-    public const LINK_SCHEMES = ['https', 'http', 'itms-apps', 'market'];
+    public const PLATFORMS = ['ios', 'android', 'windows', 'mac'];
+    public const STORE_SCHEMES = ['https', 'http', 'itms-apps', 'market'];
+    public const WEB_SCHEMES = ['https', 'http'];
+
+    /** Allowed URL schemes per link, `fallback` is used for devices without a link of their own */
+    public const LINK_SCHEMES = [
+        'ios' => self::STORE_SCHEMES,
+        'android' => self::STORE_SCHEMES,
+        'windows' => self::WEB_SCHEMES,
+        'mac' => self::WEB_SCHEMES,
+        'fallback' => self::WEB_SCHEMES,
+    ];
+
+    public const REGEX_MAC_APP_STORE = '~^https?://(apps|itunes)\.apple\.com/~i';
+    public const REGEX_MICROSOFT_STORE =
+        '~^https?://((apps|get)\.microsoft\.com/|www\.microsoft\.com/([a-z-]+/)?(store|p)/)~i';
 
     /**
-     * @param array<'ios'|'android', string> $links
+     * @param array<'ios'|'android'|'windows'|'mac'|'fallback', string> $links
      */
     public function __construct(
         public string $identifier,
@@ -42,22 +56,23 @@ final readonly class AppConfiguration
         if (!is_array($rawLinks)) {
             throw new ConfigurationException("Configuration of app \"$identifier\" requires a \"links\" mapping");
         }
-        foreach (self::PLATFORMS as $platform) {
-            if (!isset($rawLinks[$platform])) {
+        foreach (self::LINK_SCHEMES as $name => $schemes) {
+            if (!isset($rawLinks[$name])) {
                 continue;
             }
-            $link = $rawLinks[$platform];
-            if (!is_string($link) || !in_array(parse_url($link, PHP_URL_SCHEME), self::LINK_SCHEMES, true)) {
+            $link = $rawLinks[$name];
+            if (!is_string($link) || !in_array(parse_url($link, PHP_URL_SCHEME), $schemes, true)) {
                 throw new ConfigurationException(
-                    "Link \"links.$platform\" of app \"$identifier\" must be an absolute URL using one of: "
-                    . implode(', ', self::LINK_SCHEMES)
+                    "Link \"links.$name\" of app \"$identifier\" must be an absolute URL using one of: "
+                    . implode(', ', $schemes)
                 );
             }
-            $links[$platform] = $link;
+            $links[$name] = $link;
         }
-        if ($links === []) {
+        if (array_intersect(self::PLATFORMS, array_keys($links)) === []) {
             throw new ConfigurationException(
-                "Configuration of app \"$identifier\" requires at least one of \"links.ios\" or \"links.android\""
+                "Configuration of app \"$identifier\" requires at least one of: links."
+                . implode(', links.', self::PLATFORMS)
             );
         }
 
@@ -80,6 +95,22 @@ final readonly class AppConfiguration
             backgroundColor: self::optionalString($identifier, $page, 'background-color'),
             appIcon: self::optionalString($identifier, $page, 'app-icon'),
         );
+    }
+
+    /**
+     * Whether the `mac` link points to the Mac App Store and not to a download page.
+     */
+    public function hasMacAppStoreLink(): bool
+    {
+        return preg_match(self::REGEX_MAC_APP_STORE, $this->links['mac'] ?? '') === 1;
+    }
+
+    /**
+     * Whether the `windows` link points to the Microsoft Store and not to a download page.
+     */
+    public function hasMicrosoftStoreLink(): bool
+    {
+        return preg_match(self::REGEX_MICROSOFT_STORE, $this->links['windows'] ?? '') === 1;
     }
 
     /**

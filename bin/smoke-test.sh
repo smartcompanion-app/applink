@@ -26,9 +26,9 @@ expect() {
     fi
 }
 
-expect "fallback page on desktop" "200" "$BASE_URL/atlas-trails"
-expect "fallback page without user agent" "200" -H "User-Agent:" "$BASE_URL/atlas-trails"
-expect "fallback page via query parameter" "200" "$BASE_URL/?app=atlas-trails"
+expect "landing page on desktop" "200" "$BASE_URL/atlas-trails"
+expect "landing page without user agent" "200" -H "User-Agent:" "$BASE_URL/atlas-trails"
+expect "landing page via query parameter" "200" "$BASE_URL/?app=atlas-trails"
 expect "iPhone redirects to the App Store" \
     "302 https://apps.apple.com/app/atlas-trails/id6450123456" -A "$IPHONE" "$BASE_URL/atlas-trails"
 expect "Android redirects to Google Play" \
