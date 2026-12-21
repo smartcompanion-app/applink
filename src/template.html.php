@@ -5,6 +5,7 @@
  *
  * @var \SmartCompanion\AppConfiguration $app
  * @var array<string, string> $links the links of the app, with the campaign of the request
+ * @var string|null $qrCode SVG markup of the QR code
  * @var string|null $baseUrl
  * @var array{mac: string|null, ipad: string|null}|null $macLinks
  * @var string|null $nonce
@@ -82,6 +83,12 @@ $bodyStyle = $app->backgroundColor !== null ? ' style="background: ' . $e($app->
             </a>
             <?php endif; ?>
         </nav>
+        <?php if ($qrCode !== null) : ?>
+        <figure class="qr-code">
+            <div class="qr-code-image" role="img" aria-label="QR code of this link"><?= $qrCode ?></div>
+            <figcaption>Scan with your phone to install</figcaption>
+        </figure>
+        <?php endif; ?>
     </main>
     <?php if ($macLinks !== null) : ?>
     <script

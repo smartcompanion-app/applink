@@ -1,0 +1,6 @@
+links:
+  ios: https://apps.apple.com/app/id1
+page:
+  title: No QR Code
+  base-url: https://applink.example.com
+  qr-code: false
