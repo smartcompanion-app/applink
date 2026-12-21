@@ -18,6 +18,7 @@
  - 📱 **Automatic device detection**: sends users straight to the right store (Google Play or Apple App Store) based on their device, including iPads that identify as a Mac
  - 🖥️ **Desktop links**: optionally send Windows and Mac users to their own download, and everyone else to your website
  - 🪧 **Landing page**: devices without a link get a clean page with your app icon, title, description and badges for the App Store, Google Play, Microsoft Store and Mac App Store
+ - 📣 **Campaign attribution**: add `?c=<campaign>` to the link, and installs show up per campaign in App Store Connect, Google Play Console and Partner Center
  - 💬 **Rich link previews**: Open Graph and Twitter Card tags give your link a proper preview in messengers and social media
  - 🗂️ **Many apps, one service**: one YAML file per app, no database, no admin UI
  - 🐳 **Easy deployment**: a single Docker image for `amd64` and `arm64` that runs as non-root and has a health check
@@ -117,13 +118,41 @@ page:
 | `links.windows` | at least one platform | Microsoft Store link or download page. Windows PCs are redirected here. |
 | `links.mac` | at least one platform | Mac App Store link or download page. Macs are redirected here. |
 | `links.fallback` | no | Website for all devices without a link of their own, including phones. Without it, they see the landing page. |
+| `campaign.apple-provider-token` | no | Provider token (`pt`) of your Apple developer account, needed for campaigns in the App Store and Mac App Store. See [Campaigns](#campaigns). |
 | `page.title` | yes | App name, shown on the landing page and in link previews. |
 | `page.description` | no | Short description for the landing page, search engines and link previews. |
 | `page.app-icon` | no | Filename of the icon in `icons/`, used on the landing page, as favicon and as preview image. |
 | `page.background-color` | no | Any CSS `background` value: a color, gradient or image, e.g. `url(https://example.com/bg.jpg) center / cover`. Images must be served over `https` (or from `icons/`). |
 | `page.base-url` | no | Public URL of the service, e.g. `https://applink.example.com`. Link previews need absolute URLs, so set it if requests do not reach applink with the public host name. Without it, the URL is derived from the request (`Host` and `X-Forwarded-Proto`). |
 
-Links have to be absolute `https` or `http` URLs; `links.ios` and `links.android` may also use `itms-apps` or `market`. An invalid configuration is reported in the container log, and the link responds with an error page instead of a broken one.
+Links have to be absolute `https` URLs. An invalid configuration is reported in the container log, and the link responds with an error page instead of a broken one.
+
+### Campaigns
+
+Add a campaign to the link with the `c` parameter, e.g. for a flyer:
+
+```
+https://applink.example.com/atlas-trails?c=autumn-flyer
+```
+
+applink passes the campaign on to the app market in the format it expects, so you see the installs per campaign in the statistics of the market:
+
+| Link | Gets | Statistics |
+| --- | --- | --- |
+| Google Play | `referrer=utm_source=applink&utm_campaign=autumn-flyer` (encoded) | Google Play Console, and in the app with the Install Referrer API |
+| App Store | `pt=<token>&ct=autumn-flyer&mt=8` | App Store Connect, App Analytics → Campaigns |
+| Mac App Store | `pt=<token>&ct=autumn-flyer&mt=12` | App Store Connect |
+| Microsoft Store | `cid=autumn-flyer` | Partner Center |
+| Any other website | `utm_source=applink&utm_campaign=autumn-flyer` | Your web analytics |
+
+Apple only attributes campaigns together with the provider token of your developer account. You find it in App Store Connect when you create a campaign link (the `pt` parameter of that link). Add it to the configuration, otherwise App Store links stay without campaign:
+
+```yaml
+campaign:
+  apple-provider-token: 123456
+```
+
+Campaign names may contain up to 30 letters, digits, `-`, `_` and `.`. Other values are ignored, and the link works without campaign. The campaign is added to the redirect and to the store badges of the landing page, but not to the link preview.
 
 ### Environment variables
 

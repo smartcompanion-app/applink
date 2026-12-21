@@ -1,0 +1,9 @@
+links:
+  ios: https://apps.apple.com/app/id1
+  android: https://play.google.com/store/apps/details?id=com.campaign
+  mac: https://apps.apple.com/app/id2
+campaign:
+  apple-provider-token: 123456
+page:
+  base-url: https://applink.example.com
+  title: Campaign App

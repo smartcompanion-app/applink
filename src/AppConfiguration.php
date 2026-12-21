@@ -10,21 +10,14 @@ namespace SmartCompanion;
 final readonly class AppConfiguration
 {
     public const PLATFORMS = ['ios', 'android', 'windows', 'mac'];
-    public const STORE_SCHEMES = ['https', 'http', 'itms-apps', 'market'];
-    public const WEB_SCHEMES = ['https', 'http'];
 
-    /** Allowed URL schemes per link, `fallback` is used for devices without a link of their own */
-    public const LINK_SCHEMES = [
-        'ios' => self::STORE_SCHEMES,
-        'android' => self::STORE_SCHEMES,
-        'windows' => self::WEB_SCHEMES,
-        'mac' => self::WEB_SCHEMES,
-        'fallback' => self::WEB_SCHEMES,
-    ];
+    /** `fallback` is used for devices without a link of their own */
+    public const LINKS = [...self::PLATFORMS, 'fallback'];
 
-    public const REGEX_MAC_APP_STORE = '~^https?://(apps|itunes)\.apple\.com/~i';
+    public const REGEX_APPLE_APP_STORE = '~^https://(apps|itunes)\.apple\.com/~i';
+    public const REGEX_GOOGLE_PLAY = '~^https://play\.google\.com/~i';
     public const REGEX_MICROSOFT_STORE =
-        '~^https?://((apps|get)\.microsoft\.com/|www\.microsoft\.com/([a-z-]+/)?(store|p)/)~i';
+        '~^https://((apps|get)\.microsoft\.com/|www\.microsoft\.com/([a-z-]+/)?(store|p)/)~i';
 
     /**
      * @param array<'ios'|'android'|'windows'|'mac'|'fallback', string> $links
@@ -37,6 +30,7 @@ final readonly class AppConfiguration
         public ?string $baseUrl = null,
         public ?string $backgroundColor = null,
         public ?string $appIcon = null,
+        public ?string $appleProviderToken = null,
     ) {
     }
 
@@ -56,15 +50,19 @@ final readonly class AppConfiguration
         if (!is_array($rawLinks)) {
             throw new ConfigurationException("Configuration of app \"$identifier\" requires a \"links\" mapping");
         }
-        foreach (self::LINK_SCHEMES as $name => $schemes) {
+        foreach (self::LINKS as $name) {
             if (!isset($rawLinks[$name])) {
                 continue;
             }
             $link = $rawLinks[$name];
-            if (!is_string($link) || !in_array(parse_url($link, PHP_URL_SCHEME), $schemes, true)) {
+            if (
+                !is_string($link)
+                || parse_url($link, PHP_URL_SCHEME) !== 'https'
+                || (string) parse_url($link, PHP_URL_HOST) === ''
+            ) {
                 throw new ConfigurationException(
-                    "Link \"links.$name\" of app \"$identifier\" must be an absolute URL using one of: "
-                    . implode(', ', $schemes)
+                    "Link \"links.$name\" of app \"$identifier\" must be an absolute https URL, "
+                    . 'e.g. https://play.google.com/store/apps/details?id=com.example'
                 );
             }
             $links[$name] = $link;
@@ -80,20 +78,38 @@ final readonly class AppConfiguration
         if (!is_array($page)) {
             throw new ConfigurationException("Option \"page\" of app \"$identifier\" must be a mapping");
         }
-        $title = self::optionalString($identifier, $page, 'title');
+        $title = self::optionalString($identifier, 'page', $page, 'title');
         if ($title === null) {
             throw new ConfigurationException("Configuration of app \"$identifier\" requires a \"page.title\"");
         }
-        $baseUrl = self::optionalString($identifier, $page, 'base-url');
+        $baseUrl = self::optionalString($identifier, 'page', $page, 'base-url');
+
+        $campaign = $data['campaign'] ?? [];
+        if (!is_array($campaign)) {
+            throw new ConfigurationException("Option \"campaign\" of app \"$identifier\" must be a mapping");
+        }
+        $appleProviderToken = $campaign['apple-provider-token'] ?? null;
+        if (is_int($appleProviderToken)) {
+            $appleProviderToken = (string) $appleProviderToken;
+        }
+        if (
+            $appleProviderToken !== null
+            && (!is_string($appleProviderToken) || !preg_match('/^[0-9]+$/', $appleProviderToken))
+        ) {
+            throw new ConfigurationException(
+                "Option \"campaign.apple-provider-token\" of app \"$identifier\" must be a number"
+            );
+        }
 
         return new self(
             identifier: $identifier,
             links: $links,
             title: $title,
-            description: self::optionalString($identifier, $page, 'description'),
+            description: self::optionalString($identifier, 'page', $page, 'description'),
             baseUrl: $baseUrl !== null ? rtrim($baseUrl, '/') : null,
-            backgroundColor: self::optionalString($identifier, $page, 'background-color'),
-            appIcon: self::optionalString($identifier, $page, 'app-icon'),
+            backgroundColor: self::optionalString($identifier, 'page', $page, 'background-color'),
+            appIcon: self::optionalString($identifier, 'page', $page, 'app-icon'),
+            appleProviderToken: $appleProviderToken,
         );
     }
 
@@ -102,7 +118,7 @@ final readonly class AppConfiguration
      */
     public function hasMacAppStoreLink(): bool
     {
-        return preg_match(self::REGEX_MAC_APP_STORE, $this->links['mac'] ?? '') === 1;
+        return preg_match(self::REGEX_APPLE_APP_STORE, $this->links['mac'] ?? '') === 1;
     }
 
     /**
@@ -114,17 +130,17 @@ final readonly class AppConfiguration
     }
 
     /**
-     * @param array<mixed> $page
+     * @param array<mixed> $options
      * @throws ConfigurationException
      */
-    private static function optionalString(string $identifier, array $page, string $key): ?string
+    private static function optionalString(string $identifier, string $section, array $options, string $key): ?string
     {
-        $value = $page[$key] ?? null;
+        $value = $options[$key] ?? null;
         if ($value === null || $value === '') {
             return null;
         }
         if (!is_string($value)) {
-            throw new ConfigurationException("Option \"page.$key\" of app \"$identifier\" must be a string");
+            throw new ConfigurationException("Option \"$section.$key\" of app \"$identifier\" must be a string");
         }
         return $value;
     }

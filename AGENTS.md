@@ -6,7 +6,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, scripts and the release flow â
 
 ## Constraints
 
-**The configuration format is a public contract.** Users mount their own `configuration/*.yml` files, so existing keys (`links.ios`, `links.android`, `links.windows`, `links.mac`, `links.fallback`, `page.title`, `page.base-url`, `page.background-color`, `page.app-icon`) must keep working. New keys must be optional. `AppConfiguration::fromArray()` is the single place that validates them.
+**The configuration format is a public contract.** Users mount their own `configuration/*.yml` files, so existing keys (`links.ios`, `links.android`, `links.windows`, `links.mac`, `links.fallback`, `campaign.apple-provider-token`, `page.title`, `page.base-url`, `page.background-color`, `page.app-icon`) must keep working. New keys must be optional. `AppConfiguration::fromArray()` is the single place that validates them.
 
 **So is the container layout.** The storage volume is mounted at `/applink/storage`, the container listens on port 80, and `/healthz` is reserved for the health check, so an app with that identifier cannot be served.
 
@@ -19,6 +19,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, scripts and the release flow â
 - **Relative asset paths in the templates are deliberate.** `./style.css` and `./icons/...` keep working when applink is served under a sub-path behind a reverse proxy. Don't make them absolute.
 - **iPadOS 13+ sends a desktop Safari user agent**, so the server cannot detect it. The landing page has a small inline script (allowed by the CSP nonce in `Application::htmlResponse()`) that redirects touch-enabled "Macs" to the iOS link and real Macs to `links.mac`. So never redirect a Mac user agent on the server unless both have the same destination (`AppLink::resolveMacLinks()`).
 - **Crawlers must not follow `windows`, `mac` or `fallback` links.** They get the landing page, because its Open Graph tags are the link preview.
+- **Campaigns are added by host, not by link name.** `Campaign::applyToLink()` recognises Google Play, the App Store and the Microsoft Store by their URL, and gives every other link UTM parameters. The `c` value is restricted to a safe character set (`Campaign::REGEX_CAMPAIGN`), because it ends up in store URLs.
 - **Every app response sends `Vary: User-Agent` and `Cache-Control: no-store`.** The same URL answers differently per device, so a CDN that cached it would send everyone to the same store.
 - **Icons are served by Caddy, not PHP.** `docker/Caddyfile` maps `/icons/*` to the storage directory, and `bin/dev-router.php` copies that for `composer serve`. The two must stay in sync.
 - **`docs/example_storage` is used by tests.** `ConfigurationTest` and `bin/smoke-test.sh` assert against its values, so update them together.

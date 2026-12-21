@@ -15,6 +15,7 @@ class Application
         protected Configuration $configuration = new Configuration(),
         protected AppLink $appLink = new AppLink(),
         protected View $view = new View(),
+        protected Campaign $campaign = new Campaign(),
     ) {
     }
 
@@ -46,15 +47,22 @@ class Application
             // The same URL answers differently per device, so it must not be cached across user agents.
             $headers = ['Vary' => 'User-Agent', 'Cache-Control' => 'no-store'];
 
-            $link = $this->appLink->resolveLink($app->links, $userAgent);
+            $links = $app->links;
+            $campaign = $uri->getCampaign();
+            if ($campaign !== null) {
+                $links = $this->campaign->apply($links, $campaign, $app->appleProviderToken);
+            }
+
+            $link = $this->appLink->resolveLink($links, $userAgent);
             if ($link !== null) {
                 return new Response(302, ['Location' => $link] + $headers);
             }
 
-            $macLinks = $this->appLink->resolveMacLinks($app->links, $userAgent);
+            $macLinks = $this->appLink->resolveMacLinks($links, $userAgent);
             $nonce = $macLinks !== null ? base64_encode(random_bytes(16)) : null;
             return $this->htmlResponse(200, $this->view->render('template', [
                 'app' => $app,
+                'links' => $links,
                 'baseUrl' => $app->baseUrl ?? Uri::baseUrlFromServer($server),
                 'macLinks' => $macLinks,
                 'nonce' => $nonce,

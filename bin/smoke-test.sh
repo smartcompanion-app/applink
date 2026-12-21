@@ -33,6 +33,9 @@ expect "iPhone redirects to the App Store" \
     "302 https://apps.apple.com/app/atlas-trails/id6450123456" -A "$IPHONE" "$BASE_URL/atlas-trails"
 expect "Android redirects to Google Play" \
     "302 https://play.google.com/store/apps/details?id=app.atlastrails" -A "$ANDROID" "$BASE_URL/atlas-trails"
+expect "Android redirect with campaign" \
+    "302 https://play.google.com/store/apps/details?id=app.atlastrails&referrer=utm_source%3Dapplink%26utm_campaign%3Dautumn" \
+    -A "$ANDROID" "$BASE_URL/atlas-trails?c=autumn"
 expect "unknown app" "404" "$BASE_URL/does-not-exist"
 expect "root" "404" "$BASE_URL/"
 expect "health check" "200" "$BASE_URL/healthz"
