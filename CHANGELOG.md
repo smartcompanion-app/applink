@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/smartcompanion-app/applink/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* add campaign attribution and require https links ([#28](https://github.com/smartcompanion-app/applink/issues/28))
+
+### Features
+
+* add campaign attribution and require https links ([#28](https://github.com/smartcompanion-app/applink/issues/28)) ([1a28e5a](https://github.com/smartcompanion-app/applink/commit/1a28e5a722104bc4f5c48f1903a150cd9ca4b87c))
+* show a QR code of the link on the landing page ([#30](https://github.com/smartcompanion-app/applink/issues/30)) ([b086c38](https://github.com/smartcompanion-app/applink/commit/b086c388d7ff504d7279bed98153c4ddecdbf877))
+
 ## [0.3.0](https://github.com/smartcompanion-app/applink/compare/v0.2.4...v0.3.0) (2026-12-19)
 
 
