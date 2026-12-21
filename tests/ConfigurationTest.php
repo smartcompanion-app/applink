@@ -75,7 +75,7 @@ class ConfigurationTest extends TestCase
     {
         return [
             'empty file' => ['my-other_app123', 'must be a YAML mapping'],
-            'unsafe link scheme' => ['invalid-link', 'must be an absolute URL'],
+            'unsafe link scheme' => ['invalid-link', 'must be an absolute https URL'],
             'missing title' => ['no-title', 'requires a "page.title"'],
             'yaml syntax error' => ['broken-yaml', 'Error reading configuration file'],
             'unknown app' => ['does-not-exist', 'No configuration found'],
@@ -141,10 +141,77 @@ class ConfigurationTest extends TestCase
     public function testFallbackLinkMustBeWebUrl(): void
     {
         $this->expectException(ConfigurationException::class);
-        $this->expectExceptionMessage('Link "links.fallback" of app "app" must be an absolute URL');
+        $this->expectExceptionMessage('Link "links.fallback" of app "app" must be an absolute https URL');
 
         AppConfiguration::fromArray('app', [
             'links' => ['ios' => 'https://example.com', 'fallback' => 'market://details?id=a'],
+            'page' => ['title' => 'x'],
+        ]);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function nonHttpsLinkProvider(): array
+    {
+        return [
+            'http' => ['http://play.google.com/store/apps/details?id=a'],
+            'market' => ['market://details?id=a'],
+            'itms-apps' => ['itms-apps://apps.apple.com/app/id1'],
+            'without host' => ['https:///details?id=a'],
+            'relative' => ['/details?id=a'],
+        ];
+    }
+
+    #[DataProvider('nonHttpsLinkProvider')]
+    public function testLinksMustUseHttps(string $link): void
+    {
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionMessage('Link "links.android" of app "app" must be an absolute https URL');
+
+        AppConfiguration::fromArray('app', ['links' => ['android' => $link], 'page' => ['title' => 'x']]);
+    }
+
+    public function testAppleProviderToken(): void
+    {
+        $this->assertSame('123456', $this->configuration->readAppConfiguration('campaign')->appleProviderToken);
+        $this->assertNull($this->configuration->readAppConfiguration('myapp')->appleProviderToken);
+
+        $configuration = AppConfiguration::fromArray('app', [
+            'links' => ['ios' => 'https://apps.apple.com/app/id1'],
+            'campaign' => ['apple-provider-token' => '0123'],
+            'page' => ['title' => 'x'],
+        ]);
+        $this->assertSame('0123', $configuration->appleProviderToken);
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function invalidCampaignProvider(): array
+    {
+        return [
+            'not a mapping' => ['autumn', 'Option "campaign" of app "app" must be a mapping'],
+            'token with letters' => [
+                ['apple-provider-token' => '12ab'],
+                'Option "campaign.apple-provider-token" of app "app" must be a number',
+            ],
+            'token as list' => [
+                ['apple-provider-token' => [1]],
+                'Option "campaign.apple-provider-token" of app "app" must be a number',
+            ],
+        ];
+    }
+
+    #[DataProvider('invalidCampaignProvider')]
+    public function testInvalidCampaignOptionThrows(mixed $campaign, string $expectedMessage): void
+    {
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        AppConfiguration::fromArray('app', [
+            'links' => ['ios' => 'https://apps.apple.com/app/id1'],
+            'campaign' => $campaign,
             'page' => ['title' => 'x'],
         ]);
     }

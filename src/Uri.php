@@ -61,6 +61,20 @@ class Uri
     }
 
     /**
+     * Returns the campaign of the link (`?c=<campaign>`), or null if there is none or it is invalid.
+     */
+    public function getCampaign(): ?string
+    {
+        if (!isset($this->uri['query'])) {
+            return null;
+        }
+        parse_str($this->uri['query'], $query);
+        $campaign = $query[Campaign::QUERY_PARAMETER] ?? null;
+
+        return is_string($campaign) && Campaign::isValid($campaign) ? $campaign : null;
+    }
+
+    /**
      * Derives the public base URL (scheme and host) of the service from the server variables,
      * honouring `X-Forwarded-Proto` set by a TLS terminating reverse proxy.
      *

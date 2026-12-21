@@ -4,6 +4,7 @@
  * Landing page, shown when there is no link to redirect the device to.
  *
  * @var \SmartCompanion\AppConfiguration $app
+ * @var array<string, string> $links the links of the app, with the campaign of the request
  * @var string|null $baseUrl
  * @var array{mac: string|null, ipad: string|null}|null $macLinks
  * @var string|null $nonce
@@ -48,18 +49,18 @@ $bodyStyle = $app->backgroundColor !== null ? ' style="background: ' . $e($app->
         <p class="description"><?= $e($app->description) ?></p>
         <?php endif; ?>
         <nav class="badges">
-            <?php if (isset($app->links['ios'])) : ?>
-            <a class="badge" id="ios-link" href="<?= $e($app->links['ios']) ?>">
+            <?php if (isset($links['ios'])) : ?>
+            <a class="badge" id="ios-link" href="<?= $e($links['ios']) ?>">
                 <img src="./assets/app-store-badge.svg" alt="Download on the App Store">
             </a>
             <?php endif; ?>
-            <?php if (isset($app->links['android'])) : ?>
-            <a class="badge" id="android-link" href="<?= $e($app->links['android']) ?>">
+            <?php if (isset($links['android'])) : ?>
+            <a class="badge" id="android-link" href="<?= $e($links['android']) ?>">
                 <img src="./assets/google-play-badge.svg" alt="Get it on Google Play">
             </a>
             <?php endif; ?>
-            <?php if (isset($app->links['windows'])) : ?>
-            <a class="badge" id="windows-link" href="<?= $e($app->links['windows']) ?>">
+            <?php if (isset($links['windows'])) : ?>
+            <a class="badge" id="windows-link" href="<?= $e($links['windows']) ?>">
                 <?php if ($app->hasMicrosoftStoreLink()) : ?>
                 <img
                     class="bordered"
@@ -71,8 +72,8 @@ $bodyStyle = $app->backgroundColor !== null ? ' style="background: ' . $e($app->
                 <?php endif; ?>
             </a>
             <?php endif; ?>
-            <?php if (isset($app->links['mac'])) : ?>
-            <a class="badge" id="mac-link" href="<?= $e($app->links['mac']) ?>">
+            <?php if (isset($links['mac'])) : ?>
+            <a class="badge" id="mac-link" href="<?= $e($links['mac']) ?>">
                 <?php if ($app->hasMacAppStoreLink()) : ?>
                 <img src="./assets/mac-app-store-badge.svg" alt="Download on the Mac App Store">
                 <?php else : ?>

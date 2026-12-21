@@ -95,6 +95,56 @@ class ApplicationTest extends TestCase
         }
     }
 
+    public function testRedirectsWithCampaign(): void
+    {
+        $locations = [
+            AppLinkTest::UA_IPHONE => 'https://apps.apple.com/app/id1?pt=123456&ct=autumn&mt=8',
+            AppLinkTest::UA_ANDROID_PHONE => 'https://play.google.com/store/apps/details?id=com.campaign'
+                . '&referrer=utm_source%3Dapplink%26utm_campaign%3Dautumn',
+        ];
+        foreach ($locations as $userAgent => $location) {
+            $response = $this->application->handle([
+                'REQUEST_URI' => '/campaign?c=autumn',
+                'HTTP_USER_AGENT' => $userAgent,
+            ]);
+
+            $this->assertSame(302, $response->status);
+            $this->assertSame($location, $response->headers['Location']);
+        }
+    }
+
+    public function testLandingPageLinksContainCampaign(): void
+    {
+        $response = $this->application->handle([
+            'REQUEST_URI' => '/campaign?c=autumn',
+            'HTTP_USER_AGENT' => AppLinkTest::UA_MAC,
+        ]);
+
+        $this->assertSame(200, $response->status);
+        $this->assertStringContainsString(
+            'href="https://apps.apple.com/app/id1?pt=123456&amp;ct=autumn&amp;mt=8"',
+            $response->body
+        );
+        $this->assertStringContainsString(
+            'data-mac-link="https://apps.apple.com/app/id2?pt=123456&amp;ct=autumn&amp;mt=12"',
+            $response->body
+        );
+        $this->assertStringContainsString('referrer=utm_source%3Dapplink%26utm_campaign%3Dautumn', $response->body);
+        // The link preview keeps the plain link
+        $this->assertStringContainsString('content="https://applink.example.com/campaign"', $response->body);
+    }
+
+    public function testInvalidCampaignIsIgnored(): void
+    {
+        $response = $this->application->handle([
+            'REQUEST_URI' => '/campaign?c=' . rawurlencode('x&id=other'),
+            'HTTP_USER_AGENT' => AppLinkTest::UA_IPHONE,
+        ]);
+
+        $this->assertSame(302, $response->status);
+        $this->assertSame('https://apps.apple.com/app/id1', $response->headers['Location']);
+    }
+
     public function testShowsLandingPageWithoutScriptToCrawlers(): void
     {
         foreach ([AppLinkTest::UA_SKYPE_PREVIEW, AppLinkTest::UA_IMESSAGE_PREVIEW] as $userAgent) {

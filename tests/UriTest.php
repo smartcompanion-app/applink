@@ -81,4 +81,25 @@ class UriTest extends TestCase
     {
         $this->assertSame($expected, Uri::baseUrlFromServer($server));
     }
+
+    /**
+     * @return array<string, array{string, string|null}>
+     */
+    public static function campaignProvider(): array
+    {
+        return [
+            'path' => ['/myapp?c=autumn', 'autumn'],
+            'query' => ['/?app=myapp&c=autumn', 'autumn'],
+            'none' => ['/myapp', null],
+            'other parameters' => ['/myapp?utm_campaign=autumn', null],
+            'invalid' => ['/myapp?c=autumn%20sale', null],
+            'array' => ['/myapp?c[]=autumn', null],
+        ];
+    }
+
+    #[DataProvider('campaignProvider')]
+    public function testCampaign(string $uri, ?string $expected): void
+    {
+        $this->assertSame($expected, (new Uri($uri))->getCampaign());
+    }
 }
