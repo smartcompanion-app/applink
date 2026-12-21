@@ -48,12 +48,28 @@ docker run --rm -p 9080:80 -v "$(pwd)/docs/example_storage:/applink/storage:ro" 
 
 Open [http://localhost:9080/atlas-trails](http://localhost:9080/atlas-trails). A desktop browser shows the landing page; a phone is redirected to its app store.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/fallback-page-dark.jpg">
-  <img src="docs/fallback-page-light.jpg" alt="applink landing page of the example app Atlas Trails" width="600">
-</picture>
+<table>
+  <tr>
+    <th>Phone app, on a computer</th>
+    <th>Desktop app, on a device without a link</th>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/landing-page-mobile-dark.jpg">
+        <img src="docs/landing-page-mobile-light.jpg" alt="applink landing page with App Store and Google Play badges and a QR code" width="400">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/landing-page-desktop-dark.jpg">
+        <img src="docs/landing-page-desktop-light.jpg" alt="applink landing page with Microsoft Store and Mac App Store badges" width="400">
+      </picture>
+    </td>
+  </tr>
+</table>
 
-The screenshot shows the app with links for all four platforms. The example configuration has no Windows and Mac links, since they would redirect your desktop browser instead of showing the page.
+On the left, the example app with `ios` and `android` links: a computer gets the store badges and a QR code to open the link on the phone. On the right, the same app with `windows` and `mac` links, as shown to a device without a link of its own, e.g. a Linux PC. Windows PCs and Macs are redirected to their store directly.
 
 The image is published to the GitHub Container Registry as [`ghcr.io/smartcompanion-app/applink`](https://github.com/smartcompanion-app/applink/pkgs/container/applink). Tags follow the release version: `0.2.0` (exact), `0.2` (latest patch) and `latest`.
 
