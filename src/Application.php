@@ -16,6 +16,7 @@ class Application
         protected AppLink $appLink = new AppLink(),
         protected View $view = new View(),
         protected Campaign $campaign = new Campaign(),
+        protected QrCode $qrCode = new QrCode(),
     ) {
     }
 
@@ -60,10 +61,12 @@ class Application
 
             $macLinks = $this->appLink->resolveMacLinks($links, $userAgent);
             $nonce = $macLinks !== null ? base64_encode(random_bytes(16)) : null;
+            $baseUrl = $app->baseUrl ?? Uri::baseUrlFromServer($server);
             return $this->htmlResponse(200, $this->view->render('template', [
                 'app' => $app,
                 'links' => $links,
-                'baseUrl' => $app->baseUrl ?? Uri::baseUrlFromServer($server),
+                'qrCode' => $this->landingPageQrCode($app, $baseUrl, $campaign),
+                'baseUrl' => $baseUrl,
                 'macLinks' => $macLinks,
                 'nonce' => $nonce,
             ]), $nonce, $headers);
@@ -71,6 +74,22 @@ class Application
             error_log('[applink] ' . $e->getMessage());
             return $this->errorPage(500, 'Something went wrong', 'This link is not available at the moment.');
         }
+    }
+
+    /**
+     * QR code of the app's own link, so that visitors on a computer can open it on their phone.
+     * The campaign is kept, so installs from the scan count for it too.
+     */
+    protected function landingPageQrCode(AppConfiguration $app, ?string $baseUrl, ?string $campaign): ?string
+    {
+        if (!$app->qrCode || $baseUrl === null) {
+            return null;
+        }
+        $link = $baseUrl . '/' . $app->identifier;
+        if ($campaign !== null) {
+            $link .= '?' . Campaign::QUERY_PARAMETER . '=' . $campaign;
+        }
+        return $this->qrCode->svg($link);
     }
 
     protected function errorPage(int $status, string $title, string $message): Response

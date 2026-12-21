@@ -99,6 +99,42 @@ a.badge > .bordered {
     outline-offset: -1.25px;
 }
 
+/* The QR code only helps on a computer, so it is hidden on touch devices */
+.qr-code {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin: 32px 0 0;
+    padding-top: 28px;
+    border-top: 1px solid light-dark(rgba(0, 0, 0, .1), rgba(255, 255, 255, .12));
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .qr-code {
+        display: flex;
+    }
+}
+
+/* Always dark on light, also in dark mode, since not every scanner reads inverted codes */
+.qr-code-image {
+    width: 160px;
+    border-radius: 12px;
+    background: #fff;
+    line-height: 0;
+}
+
+.qr-code-image svg {
+    width: 100%;
+    height: auto;
+}
+
+.qr-code figcaption {
+    font-size: .875rem;
+    opacity: .75;
+}
+
 @media (prefers-reduced-motion: reduce) {
     a.badge {
         transition: none;

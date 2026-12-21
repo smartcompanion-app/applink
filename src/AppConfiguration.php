@@ -31,6 +31,7 @@ final readonly class AppConfiguration
         public ?string $backgroundColor = null,
         public ?string $appIcon = null,
         public ?string $appleProviderToken = null,
+        public bool $qrCode = true,
     ) {
     }
 
@@ -83,6 +84,10 @@ final readonly class AppConfiguration
             throw new ConfigurationException("Configuration of app \"$identifier\" requires a \"page.title\"");
         }
         $baseUrl = self::optionalString($identifier, 'page', $page, 'base-url');
+        $qrCode = $page['qr-code'] ?? true;
+        if (!is_bool($qrCode)) {
+            throw new ConfigurationException("Option \"page.qr-code\" of app \"$identifier\" must be true or false");
+        }
 
         $campaign = $data['campaign'] ?? [];
         if (!is_array($campaign)) {
@@ -110,6 +115,7 @@ final readonly class AppConfiguration
             backgroundColor: self::optionalString($identifier, 'page', $page, 'background-color'),
             appIcon: self::optionalString($identifier, 'page', $page, 'app-icon'),
             appleProviderToken: $appleProviderToken,
+            qrCode: $qrCode,
         );
     }
 

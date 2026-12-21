@@ -18,6 +18,7 @@
  - 📱 **Automatic device detection**: sends users straight to the right store (Google Play or Apple App Store) based on their device, including iPads that identify as a Mac
  - 🖥️ **Desktop links**: optionally send Windows and Mac users to their own download, and everyone else to your website
  - 🪧 **Landing page**: devices without a link get a clean page with your app icon, title, description and badges for the App Store, Google Play, Microsoft Store and Mac App Store
+ - 🔳 **QR code for computers**: the landing page shows a QR code of the link on computers, so visitors can open it on their phone. Generated on the server, without external services
  - 📣 **Campaign attribution**: add `?c=<campaign>` to the link, and installs show up per campaign in App Store Connect, Google Play Console and Partner Center
  - 💬 **Rich link previews**: Open Graph and Twitter Card tags give your link a proper preview in messengers and social media
  - 🗂️ **Many apps, one service**: one YAML file per app, no database, no admin UI
@@ -123,6 +124,7 @@ page:
 | `page.description` | no | Short description for the landing page, search engines and link previews. |
 | `page.app-icon` | no | Filename of the icon in `icons/`, used on the landing page, as favicon and as preview image. |
 | `page.background-color` | no | Any CSS `background` value: a color, gradient or image, e.g. `url(https://example.com/bg.jpg) center / cover`. Images must be served over `https` (or from `icons/`). |
+| `page.qr-code` | no | Show a QR code of the link on the landing page, only on computers (devices with a mouse). It contains `page.base-url`, or the URL of the request, and the campaign. Default `true`, set `false` to hide it. |
 | `page.base-url` | no | Public URL of the service, e.g. `https://applink.example.com`. Link previews need absolute URLs, so set it if requests do not reach applink with the public host name. Without it, the URL is derived from the request (`Host` and `X-Forwarded-Proto`). |
 
 Links have to be absolute `https` URLs. An invalid configuration is reported in the container log, and the link responds with an error page instead of a broken one.

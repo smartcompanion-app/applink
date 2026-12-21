@@ -13,6 +13,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "chillerlan/php-qrcode": "^6.0",
         "symfony/yaml": "^8.1"
     },
     "require-dev": {

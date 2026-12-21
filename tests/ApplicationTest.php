@@ -7,6 +7,7 @@ namespace SmartCompanion\Tests;
 use PHPUnit\Framework\TestCase;
 use SmartCompanion\Application;
 use SmartCompanion\Configuration;
+use SmartCompanion\QrCode;
 
 class ApplicationTest extends TestCase
 {
@@ -132,6 +133,61 @@ class ApplicationTest extends TestCase
         $this->assertStringContainsString('referrer=utm_source%3Dapplink%26utm_campaign%3Dautumn', $response->body);
         // The link preview keeps the plain link
         $this->assertStringContainsString('content="https://applink.example.com/campaign"', $response->body);
+    }
+
+    public function testLandingPageShowsQrCodeOfOwnLink(): void
+    {
+        $qrCode = new QrCode();
+        $response = $this->application->handle([
+            'REQUEST_URI' => '/campaign',
+            'HTTP_USER_AGENT' => AppLinkTest::UA_WINDOWS,
+        ]);
+
+        $this->assertStringContainsString($qrCode->svg('https://applink.example.com/campaign'), $response->body);
+        $this->assertStringContainsString('aria-label="QR code of this link"', $response->body);
+    }
+
+    public function testLandingPageQrCodeKeepsCampaign(): void
+    {
+        $qrCode = new QrCode();
+        $response = $this->application->handle([
+            'REQUEST_URI' => '/campaign?c=autumn',
+            'HTTP_USER_AGENT' => AppLinkTest::UA_WINDOWS,
+        ]);
+
+        $this->assertStringContainsString(
+            $qrCode->svg('https://applink.example.com/campaign?c=autumn'),
+            $response->body
+        );
+    }
+
+    public function testLandingPageQrCodeUsesRequestHost(): void
+    {
+        $qrCode = new QrCode();
+        $response = $this->application->handle([
+            'REQUEST_URI' => '/myapp',
+            'HTTP_USER_AGENT' => AppLinkTest::UA_WINDOWS,
+            'HTTP_HOST' => 'localhost:9080',
+        ]);
+
+        $this->assertStringContainsString($qrCode->svg('http://localhost:9080/myapp'), $response->body);
+    }
+
+    public function testLandingPageWithoutQrCode(): void
+    {
+        $withoutHost = $this->application->handle([
+            'REQUEST_URI' => '/myapp',
+            'HTTP_USER_AGENT' => AppLinkTest::UA_WINDOWS,
+        ]);
+        $disabled = $this->application->handle([
+            'REQUEST_URI' => '/no-qr-code',
+            'HTTP_USER_AGENT' => AppLinkTest::UA_WINDOWS,
+        ]);
+
+        $this->assertSame(200, $withoutHost->status);
+        $this->assertStringNotContainsString('<svg', $withoutHost->body);
+        $this->assertSame(200, $disabled->status);
+        $this->assertStringNotContainsString('<svg', $disabled->body);
     }
 
     public function testInvalidCampaignIsIgnored(): void

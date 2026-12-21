@@ -216,6 +216,23 @@ class ConfigurationTest extends TestCase
         ]);
     }
 
+    public function testQrCodeOption(): void
+    {
+        $this->assertTrue($this->configuration->readAppConfiguration('myapp')->qrCode);
+        $this->assertFalse($this->configuration->readAppConfiguration('no-qr-code')->qrCode);
+    }
+
+    public function testInvalidQrCodeOptionThrows(): void
+    {
+        $this->expectException(ConfigurationException::class);
+        $this->expectExceptionMessage('Option "page.qr-code" of app "app" must be true or false');
+
+        AppConfiguration::fromArray('app', [
+            'links' => ['ios' => 'https://apps.apple.com/app/id1'],
+            'page' => ['title' => 'x', 'qr-code' => 'no'],
+        ]);
+    }
+
     public function testRequiresAtLeastOnePlatformLink(): void
     {
         $this->expectException(ConfigurationException::class);
