@@ -34,6 +34,7 @@ This guide covers developing, testing and releasing applink.
 | `src/*.html.php` | Templates for the landing page and the error page, rendered by `src/View.php`. |
 | `docker/` | `Caddyfile` and `php.ini` of the FrankenPHP based image. |
 | `docs/example_storage/` | Example configuration, used by the README, `composer serve` and the smoke test. |
+| `docs/example_nginx.conf` | nginx site for running without Docker, linked from the README and tested by the `nginx` CI job. |
 
 ### Scripts
 
