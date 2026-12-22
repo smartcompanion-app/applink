@@ -176,7 +176,7 @@ Campaign names may contain up to 30 letters, digits, `-`, `_` and `.`. Other val
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `APPLINK_STORAGE` | `/applink/storage` | Path of the storage directory inside the container. |
+| `APPLINK_STORAGE` | `/applink/storage` in the container, `storage/` of the checkout otherwise | Path of the storage directory, with `configuration/` and `icons/`. |
 
 ## How it works
 
@@ -189,12 +189,34 @@ Campaign names may contain up to 30 letters, digits, `-`, `_` and `.`. Other val
 | Anything else, or no link for the platform | `302` redirect to the `fallback` link, or `200` landing page with store badges if there is none |
 | Link preview or search engine crawler, detected with [Crawler-Detect](https://github.com/JayBizzle/Crawler-Detect) | `200` landing page instead of any redirect, also for crawlers with a phone user agent such as Googlebot Smartphone, so that link previews keep working |
 | Unknown app | `404` error page |
-| Invalid configuration | `500` error page, details in the container log |
+| Invalid configuration | `500` error page, details in the container log (or the PHP-FPM log) |
 | `/healthz` | `200 ok`, used by the Docker health check |
 
 ## Deployment
 
 applink serves plain HTTP on port 80 and expects a reverse proxy or load balancer in front of it for TLS, for example Traefik, Caddy, nginx or a cloud load balancer. Forward the `Host` header and set `X-Forwarded-Proto`, or set `page.base-url` per app.
+
+### Without Docker (nginx and PHP-FPM)
+
+applink also runs directly on a server, next to other PHP applications. It needs PHP 8.4+ with PHP-FPM and the `mbstring` extension, Composer and nginx. Install a release and create the storage directory outside the checkout, so that updates leave it alone:
+
+<!-- x-release-please-start-version -->
+```shell
+git clone --branch v0.4.0 https://github.com/smartcompanion-app/applink.git /var/www/applink
+cd /var/www/applink && composer install --no-dev --classmap-authoritative
+sudo mkdir -p /var/lib/applink/storage/configuration /var/lib/applink/storage/icons
+```
+<!-- x-release-please-end -->
+
+Add a site to nginx from [`docs/example_nginx.conf`](docs/example_nginx.conf), e.g. with `sudo cp docs/example_nginx.conf /etc/nginx/sites-available/applink`, and adjust the server name, the three paths and the PHP-FPM socket.
+
+It is the counterpart of the Caddyfile of the Docker image: only `public/` is served, app icons come straight from `storage/icons/`, and everything else goes to `public/index.php`. nginx sets `APPLINK_STORAGE` for PHP, which only needs to read the storage.
+
+Enable the site with `sudo ln -s /etc/nginx/sites-available/applink /etc/nginx/sites-enabled/`, run `sudo nginx -t && sudo systemctl reload nginx`, and add TLS, e.g. with `sudo certbot --nginx -d links.example.com`. Errors are written to the PHP-FPM log. Turn off `display_errors` and `expose_php` in production, as the Docker image does.
+
+To update, run `git fetch --tags && git checkout v<version>`, then `composer install --no-dev --classmap-authoritative` again and reload PHP-FPM, so that OPcache picks up the new code.
+
+### Caching
 
 App responses send `Vary: User-Agent` and `Cache-Control: no-store`. If you put a CDN in front of applink, keep those headers intact. Otherwise the CDN may send every visitor to the store of whoever opened the link first.
 

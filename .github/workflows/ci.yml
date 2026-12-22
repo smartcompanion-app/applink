@@ -91,3 +91,41 @@ jobs:
       - name: Container logs
         if: failure()
         run: docker logs applink
+
+  # Runs docs/example_nginx.conf with PHP-FPM, as on a server without Docker, so a
+  # broken example fails here. Both run in containers only to get them quickly.
+  nginx:
+    name: nginx and PHP-FPM
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Install dependencies
+        uses: ramsey/composer-install@v4
+        with:
+          composer-options: --no-dev --classmap-authoritative
+      - name: Start PHP-FPM and nginx
+        run: |
+          sed 's|unix:/run/php/php8.4-fpm.sock|php:9000|' docs/example_nginx.conf > "$RUNNER_TEMP/applink.conf"
+          mounts=(-v "$PWD:/var/www/applink:ro" -v "$PWD/docs/example_storage:/var/lib/applink/storage:ro")
+          docker network create applink
+          docker run -d --name php --network applink "${mounts[@]}" php:8.4-fpm-alpine
+          docker run -d --name nginx --network applink -p 9080:80 "${mounts[@]}" \
+            -v "$RUNNER_TEMP/applink.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.28-alpine
+          for _ in $(seq 1 30); do
+            curl -sf http://localhost:9080/healthz && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Smoke test
+        run: bin/smoke-test.sh http://localhost:9080
+      - name: Logs
+        if: failure()
+        run: |
+          docker logs nginx
+          docker logs php

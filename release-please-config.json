@@ -6,7 +6,8 @@
   "packages": {
     ".": {
       "package-name": "applink",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": ["README.md"]
     }
   },
   "changelog-sections": [

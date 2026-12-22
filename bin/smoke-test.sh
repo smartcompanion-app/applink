@@ -43,6 +43,7 @@ expect "stylesheet" "200" "$BASE_URL/style.css"
 expect "store badge" "200" "$BASE_URL/assets/app-store-badge.svg"
 expect "app icon from storage" "200" "$BASE_URL/icons/atlas-trails.png"
 expect "no configuration files through icons" "404" --path-as-is "$BASE_URL/icons/../configuration/atlas-trails.yml"
+expect "no PHP source code" "404" "$BASE_URL/index.php"
 
 if ! curl -s -I -A "$IPHONE" "$BASE_URL/atlas-trails" | grep -qi '^vary: user-agent'; then
     echo "FAIL redirect is missing 'Vary: User-Agent'"
