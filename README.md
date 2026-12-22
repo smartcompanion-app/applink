@@ -187,7 +187,7 @@ Campaign names may contain up to 30 letters, digits, `-`, `_` and `.`. Other val
 | Windows PC with a `windows` link | `302` redirect to that link |
 | Mac, or iPad on iPadOS 13+ | Landing page, which forwards Macs to the `mac` link and iPads to the App Store with JavaScript, since these iPads identify as a Mac and can only be detected by their touch screen. `302` redirect if both have the same destination |
 | Anything else, or no link for the platform | `302` redirect to the `fallback` link, or `200` landing page with store badges if there is none |
-| Link preview or search engine crawler | `200` landing page instead of a `windows`, `mac` or `fallback` redirect, so that link previews keep working |
+| Link preview or search engine crawler, detected with [Crawler-Detect](https://github.com/JayBizzle/Crawler-Detect) | `200` landing page instead of any redirect, also for crawlers with a phone user agent such as Googlebot Smartphone, so that link previews keep working |
 | Unknown app | `404` error page |
 | Invalid configuration | `500` error page, details in the container log |
 | `/healthz` | `200 ok`, used by the Docker health check |

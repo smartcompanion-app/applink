@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SmartCompanion;
 
+use Jaybizzle\CrawlerDetect\CrawlerDetect;
+
 class AppLink
 {
     public const REGEX_IOS_USER_AGENT = '/iPhone|iPad|iPod/';
@@ -11,28 +13,28 @@ class AppLink
     public const REGEX_WINDOWS_USER_AGENT = '/Windows NT/';
     public const REGEX_MAC_USER_AGENT = '/Macintosh/';
 
-    /**
-     * Search engines and link previews of messengers. Cubot is a brand of Android phones.
-     */
-    public const REGEX_CRAWLER_USER_AGENT =
-        '/(?<!cu)bot\b|crawler|spider|facebookexternalhit|Preview\b|Embedly|^WhatsApp\//i';
+    private ?CrawlerDetect $crawlerDetect = null;
 
     /**
      * Returns the link to redirect to: the link of the platform, else the `fallback` link.
      * Null means that the landing page has to be shown.
      *
-     * Crawlers get the landing page instead of a desktop or fallback link, because it contains the link preview.
+     * Crawlers always get the landing page, because it contains the link preview. This includes
+     * search engines that crawl with a phone user agent, such as Googlebot Smartphone and Applebot.
      *
      * @param array<string, string> $links
      */
     public function resolveLink(array $links, string $userAgent): ?string
     {
-        $platform = $this->detectPlatform($userAgent);
+        if ($this->isCrawler($userAgent)) {
+            return null;
+        }
 
+        $platform = $this->detectPlatform($userAgent);
         if (isset($links[$platform]) && in_array($platform, ['ios', 'android'], true)) {
             return $links[$platform];
         }
-        if ($this->isCrawler($userAgent) || $this->resolveMacLinks($links, $userAgent) !== null) {
+        if ($this->resolveMacLinks($links, $userAgent) !== null) {
             return null;
         }
         return $links[$platform] ?? $links['fallback'] ?? null;
@@ -72,8 +74,18 @@ class AppLink
         };
     }
 
+    /**
+     * Search engines, link previews of messengers and other bots, detected with the maintained
+     * pattern list of Crawler-Detect.
+     */
     public function isCrawler(string $userAgent): bool
     {
-        return preg_match(self::REGEX_CRAWLER_USER_AGENT, $userAgent) === 1;
+        // An empty user agent would make Crawler-Detect read the one of the current request instead
+        if (trim($userAgent) === '') {
+            return false;
+        }
+        // Headers are given, so that it does not read them from $_SERVER, the user agent is passed per call
+        $this->crawlerDetect ??= new CrawlerDetect(['HTTP_USER_AGENT' => '']);
+        return $this->crawlerDetect->isCrawler($userAgent);
     }
 }
