@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/smartcompanion-app/applink/compare/v0.4.0...v0.4.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* never redirect crawlers and detect them with Crawler-Detect ([#32](https://github.com/smartcompanion-app/applink/issues/32)) ([b27a5b5](https://github.com/smartcompanion-app/applink/commit/b27a5b510d7f7c58cea44fa19f137e3abb5e27ae))
+
 ## [0.4.0](https://github.com/smartcompanion-app/applink/compare/v0.3.0...v0.4.0) (2026-12-21)
 
 
