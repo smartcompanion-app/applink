@@ -202,7 +202,7 @@ applink also runs directly on a server, next to other PHP applications. It needs
 
 <!-- x-release-please-start-version -->
 ```shell
-git clone --branch v0.4.0 https://github.com/smartcompanion-app/applink.git /var/www/applink
+git clone --branch v0.4.2 https://github.com/smartcompanion-app/applink.git /var/www/applink
 cd /var/www/applink && composer install --no-dev --classmap-authoritative
 sudo mkdir -p /var/lib/applink/storage/configuration /var/lib/applink/storage/icons
 ```
